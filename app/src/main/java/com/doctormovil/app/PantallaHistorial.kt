@@ -39,18 +39,18 @@ fun PantallaHistorial(m: Modelo) {
     ) {
         item { Interruptor(m) }
         if (m.historial.isEmpty()) {
-            item { Suave("Todavía no hay mediciones. También se guarda cada prueba que hagas en WiFi.") }
+            item { Tarjeta { Suave("Todavía no hay mediciones. También se guarda cada prueba que hagas en WiFi.") } }
             return@LazyColumn
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(1 to "24 horas", 7 to "7 días", 30 to "30 días").forEach { (n, t) ->
-                    FilterChip(dias == n, { dias = n }, { Text(t) })
+                    Filtro(dias == n, t) { dias = n }
                 }
             }
         }
         if (muestras.isEmpty()) {
-            item { Suave("No hay mediciones en este período.") }
+            item { Tarjeta { Suave("No hay mediciones en este período.") } }
             return@LazyColumn
         }
         val cortes = Historial.cortes(muestras).reversed()
@@ -67,7 +67,7 @@ fun PantallaHistorial(m: Modelo) {
         }
         item {
             Button({ Abrir.compartir(c, Historial.informe(muestras)) }, Modifier.fillMaxWidth()) { Text("Compartir informe") }
-            TextButton({ confirmar = true }) { Text("Borrar historial") }
+            FilledTonalButton({ confirmar = true }, Modifier.fillMaxWidth()) { Text("Borrar historial") }
         }
     }
     if (confirmar) AlertDialog(

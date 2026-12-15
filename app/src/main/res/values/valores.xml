@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">Patagonia Doctor</string>
-    <color name="icono_fondo">#0B5563</color>
-    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="icono_fondo">#3B1A1F</color>
+    <color name="noche">#071827</color>
+    <style name="Tema" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/noche</item>
+    </style>
 </resources>

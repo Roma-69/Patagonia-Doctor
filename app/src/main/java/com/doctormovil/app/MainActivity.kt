@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Bundle
@@ -13,6 +14,7 @@ import android.provider.Settings
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -56,6 +58,65 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         val c = getApplication<Application>()
         if (activar) Vigilancia.activar(c) else Vigilancia.desactivar(c)
         vigilancia = Vigilancia.estado(c)
+    }
+
+    var actualizacion by mutableStateOf(Actualizacion.estado(app))
+        private set
+    var actualizando by mutableStateOf<String?>(null)
+        private set
+    var mensajeActualizacion by mutableStateOf<String?>(null)
+        private set
+
+    fun avisarVersiones(si: Boolean) {
+        Actualizacion.cambiarAvisos(getApplication(), si)
+        actualizacion = Actualizacion.estado(getApplication())
+    }
+
+    /** Al volver a la app: como mucho una consulta al día. */
+    fun revisarVersion() {
+        viewModelScope.launch {
+            // Con una descarga en marcha no se toca su carpeta.
+            if (actualizando == null) withContext(Dispatchers.IO) { Actualizacion.buscarSiToca(getApplication()) }
+            actualizacion = Actualizacion.estado(getApplication())
+        }
+    }
+
+    fun buscarVersion() {
+        if (actualizando != null) return
+        actualizando = "Buscando…"
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { Actualizacion.buscar(getApplication()) }
+            actualizacion = Actualizacion.estado(getApplication())
+            actualizando = null
+            mensajeActualizacion = when (r) {
+                Busqueda.HAY_NUEVA -> null
+                Busqueda.AL_DIA -> "Ya tienes la última versión."
+                Busqueda.NO_SE_PUDO -> "No se pudo buscar. Revisa la conexión e inténtalo de nuevo."
+            }
+        }
+    }
+
+    fun actualizar(c: Context) {
+        val nueva = actualizacion.nueva
+        if (actualizando != null || nueva == null) return
+        if (!c.packageManager.canRequestPackageInstalls()) {
+            mensajeActualizacion = "Activa el permiso para instalar, vuelve y toca el botón de nuevo. Se hace una sola vez."
+            Abrir.permisoInstalar(c)
+            return
+        }
+        actualizando = "Descargando y comprobando…"
+        mensajeActualizacion = null
+        viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { Actualizacion.preparar(getApplication(), nueva) } }
+            actualizando = null
+            val apk = r.getOrNull()
+            mensajeActualizacion = when {
+                r.isFailure -> "No se pudo descargar. Revisa la conexión e inténtalo de nuevo."
+                apk == null -> "El archivo no es una versión oficial. Se borró y no se instaló nada."
+                else -> "Acepta la ventana de Android para instalarla. No pierdes tus datos."
+            }
+            if (apk != null) Abrir.archivo(c, apk)
+        }
     }
 
     var historial by mutableStateOf<List<Muestra>>(emptyList())
@@ -174,7 +235,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+        Actualizacion.programar(applicationContext)
         setContent { TemaDoctor { Pantalla(modelo) } }
     }
 
@@ -183,6 +245,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         modelo.analizar()
         modelo.leerHistorial()
+        modelo.revisarVersion()
     }
 }
 
@@ -237,6 +300,8 @@ object Abrir {
     fun compartir(c: Context, texto: String) = lanzar(
         c, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto), "Compartir informe"),
     )
+
+    fun permisoInstalar(c: Context) = lanzar(c, Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, uri(c.packageName)))
 
     fun copiar(c: Context, texto: String) {
         c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Patagonia Doctor", texto))

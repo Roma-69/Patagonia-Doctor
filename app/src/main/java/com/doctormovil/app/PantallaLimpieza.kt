@@ -65,19 +65,19 @@ fun PantallaLimpieza(m: Modelo) {
                     }
                 }
             }
-            if (hallazgos.isEmpty()) item { Suave("No encontré archivos que sobren.", Modifier.padding(vertical = 12.dp)) }
+            if (hallazgos.isEmpty()) item { Tarjeta { Suave("No encontré archivos que sobren.") } }
             hallazgos.forEach { (grupo, lista) ->
                 item(key = grupo.name) { Encabezado(m, grupo, lista) }
                 items(lista, key = { it.archivo.ruta.path }) { Fila(m, it) }
             }
             item {
                 Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
-                    TextButton({ m.buscarArchivos() }) { Text("Buscar otra vez") }
-                    TextButton({ Abrir.almacenamiento(c) }) { Text("Ver almacenamiento") }
+                    FilledTonalButton({ m.buscarArchivos() }) { Text("Buscar otra vez") }
+                    FilledTonalButton({ Abrir.almacenamiento(c) }) { Text("Ver almacenamiento") }
                 }
             }
         }
-        if (elegidos.isNotEmpty()) Surface(tonalElevation = 3.dp) {
+        if (elegidos.isNotEmpty()) Surface(color = Noche) {
             Button({ confirmar = true }, Modifier.fillMaxWidth().padding(16.dp, 12.dp)) {
                 Text("Borrar ${cuantos(elegidos.size)} ($total)")
             }
@@ -115,7 +115,10 @@ private fun PedirArchivos(m: Modelo) {
 private fun Encabezado(m: Modelo, grupo: Grupo, lista: List<Elemento>) {
     val rutas = lista.map { it.archivo.ruta }.toSet()
     val todos = m.elegidos.containsAll(rutas)
-    Row(Modifier.padding(top = 16.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.padding(top = 12.dp).background(Noche.copy(alpha = 0.85f), RoundedCornerShape(12.dp)).padding(start = 14.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
             Titulo("${grupo.titulo} · ${tamano(lista.sumOf { it.archivo.bytes })}")
             Suave(grupo.detalle)

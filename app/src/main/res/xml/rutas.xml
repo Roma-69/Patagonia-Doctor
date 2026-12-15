@@ -1,3 +1,4 @@
 <paths>
     <external-path name="memoria" path="." />
+    <cache-path name="actualizacion" path="actualizacion/" />
 </paths>

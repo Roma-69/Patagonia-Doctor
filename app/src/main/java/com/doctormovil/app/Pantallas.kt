@@ -7,12 +7,14 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -34,24 +38,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val Claro = lightColorScheme(
-    primary = Color(0xFF0B5563), onPrimary = Color.White,
-    secondaryContainer = Color(0xFFCDE5EA), onSecondaryContainer = Color(0xFF06313A),
-    background = Color(0xFFF5F8F8), surface = Color(0xFFF5F8F8), surfaceContainer = Color(0xFFE8EFF0),
-    surfaceContainerLow = Color.White, onSurface = Color(0xFF142326), onBackground = Color(0xFF142326),
-    onSurfaceVariant = Color(0xFF4A5E62), outlineVariant = Color(0xFFD3DEE0), error = Color(0xFFB3401F),
-)
-private val Oscuro = darkColorScheme(
-    primary = Color(0xFF82CFDF), onPrimary = Color(0xFF00363F),
-    secondaryContainer = Color(0xFF1E4A53), onSecondaryContainer = Color(0xFFCDE5EA),
-    background = Color(0xFF0E1718), surface = Color(0xFF0E1718), surfaceContainer = Color(0xFF233235),
-    surfaceContainerLow = Color(0xFF182527), onSurface = Color(0xFFE0EAEC), onBackground = Color(0xFFE0EAEC),
-    onSurfaceVariant = Color(0xFFA5B8BC), outlineVariant = Color(0xFF2F4144), error = Color(0xFFFFB59E),
+// Colores de la familia Patagonia: los mismos de Browser y Shield.
+internal val Noche = Color(0xFF071827)
+private val Colores = darkColorScheme(
+    primary = Color(0xFF8ED9BC), onPrimary = Color(0xFF00382A),
+    secondaryContainer = Color(0xFF1B5E4A), onSecondaryContainer = Color.White,
+    background = Noche, onBackground = Color.White, surface = Noche, onSurface = Color.White,
+    surfaceContainerLow = Color(0xE6102B41), surfaceContainer = Color(0xFF274A63), surfaceContainerHigh = Color(0xFF102B41),
+    surfaceContainerHighest = Color(0xFF1C3B52), secondary = Color(0xFF8ED9BC),
+    onSurfaceVariant = Color(0xFFC3D0DB), outline = Color(0xFF6F8DA5), outlineVariant = Color(0x33FFFFFF),
+    error = Color(0xFFFFB27A), onError = Color(0xFF4A1E00),
 )
 
 @Composable
-fun TemaDoctor(contenido: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Oscuro else Claro, content = contenido)
+fun TemaDoctor(contenido: @Composable () -> Unit) = MaterialTheme(colorScheme = Colores) {
+    Box(Modifier.fillMaxSize()) {
+        Image(painterResource(R.drawable.fondo_atardecer), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.fillMaxSize().background(Noche.copy(alpha = 0.38f)))
+        contenido()
+    }
+}
 
 private enum class Seccion(val titulo: String, val corto: String, val icono: Int, val dentroDe: Seccion? = null) {
     INICIO("Patagonia Doctor", "Inicio", R.drawable.ic_inicio),
@@ -82,9 +88,12 @@ fun Pantalla(m: Modelo) {
         }
     }
     Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = Color.White,
         topBar = {
-            TopAppBar(
-                title = { Text(seccion.titulo, fontWeight = FontWeight.SemiBold) },
+            CenterAlignedTopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Noche, scrolledContainerColor = Noche),
+                title = { Text(seccion.titulo, fontWeight = FontWeight.Bold) },
                 actions = {
                     if (seccion != Seccion.WIFI && seccion.dentroDe == null) TextButton(onClick = { m.analizar() }, enabled = !m.analizando) {
                         Text(if (m.analizando) "Analizando…" else "Analizar")
@@ -93,7 +102,7 @@ fun Pantalla(m: Modelo) {
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = Noche) {
                 Seccion.entries.filter { it.dentroDe == null }.forEach {
                     NavigationBarItem(
                         selected = it == seccion || it == seccion.dentroDe,
@@ -134,13 +143,22 @@ internal fun Suave(t: String, modifier: Modifier = Modifier) =
     Text(t, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
-internal fun Titulo(t: String) = Text(t, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+internal fun Titulo(t: String) = Text(t, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+/** Filtro legible sobre el paisaje. */
+@Composable
+internal fun Filtro(activo: Boolean, texto: String, elegir: () -> Unit) = FilterChip(
+    activo, elegir, { Text(texto) },
+    colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, labelColor = Color.White),
+)
 
 @Composable
 internal fun Tarjeta(contenido: @Composable ColumnScope.() -> Unit) = Card(
     Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(18.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-) { Column(Modifier.padding(16.dp), Arrangement.spacedBy(6.dp), content = contenido) }
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+) { Column(Modifier.padding(18.dp), Arrangement.spacedBy(6.dp), content = contenido) }
 
 @Composable
 private fun TarjetaConsejo(x: Consejo, ejecutar: (Accion) -> Unit) = Tarjeta {
@@ -217,17 +235,63 @@ private fun TarjetaVigilancia(m: Modelo) {
 }
 
 @Composable
+private fun BotonActualizar(m: Modelo, nueva: VersionNueva) {
+    val c = LocalContext.current
+    Button({ m.actualizar(c) }, enabled = m.actualizando == null) { Text(m.actualizando ?: "Actualizar (${tamano(nueva.bytes)})") }
+    m.mensajeActualizacion?.let { Suave(it) }
+}
+
+@Composable
+private fun TarjetaVersion(m: Modelo) = Tarjeta {
+    val e = m.actualizacion
+    Titulo("Actualizaciones")
+    Suave("Tienes la versión ${e.instalada}.")
+    if (!e.oficial) {
+        Suave("Esta copia no lleva la firma oficial. Para recibir actualizaciones, instala la versión publicada en GitHub.")
+        return@Tarjeta
+    }
+    if (e.nueva == null) {
+        FilledTonalButton({ m.buscarVersion() }, enabled = m.actualizando == null) { Text(m.actualizando ?: "Buscar actualizaciones") }
+        m.mensajeActualizacion?.let { Suave(it) }
+    }
+    Row(
+        Modifier.fillMaxWidth().toggleable(e.avisos, role = Role.Switch, onValueChange = m::avisarVersiones),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Avisarme de versiones nuevas", style = MaterialTheme.typography.bodyLarge)
+            Suave("Consulta GitHub una vez al día. No envía datos tuyos.")
+        }
+        Switch(e.avisos, null)
+    }
+}
+
+@Composable
 private fun Inicio(a: Analisis, m: Modelo, ejecutar: (Accion) -> Unit) = Lista {
     item {
         val n = a.consejos.size
-        Text(
-            when (n) {
-                0 -> if (a.accesoUso) "No encontré problemas" else "Análisis incompleto"
-                1 -> "Hay 1 cosa por revisar"
-                else -> "Hay $n cosas por revisar"
-            },
-            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold,
-        )
+        Tarjeta {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // El icono trae el margen que exige Android; se amplía para aprovechar el espacio.
+                Image(painterResource(R.drawable.ic_lanzador), null, Modifier.size(64.dp).scale(1.6f))
+                Text(
+                        when (n) {
+                            0 -> if (a.accesoUso) "No encontré problemas" else "Análisis incompleto"
+                            1 -> "Hay 1 cosa por revisar"
+                            else -> "Hay $n cosas por revisar"
+                        },
+                        Modifier.padding(start = 16.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+    }
+    m.actualizacion.nueva?.let { nueva ->
+        item {
+            Tarjeta {
+                Titulo("Patagonia Doctor ${nueva.numero} ya está disponible")
+                BotonActualizar(m, nueva)
+            }
+        }
     }
     if (!a.accesoUso) item { PedirAcceso("Lo necesito para saber qué apps no usas y cuáles trabajan en segundo plano.") }
     items(a.consejos) { TarjetaConsejo(it, ejecutar) }
@@ -251,6 +315,7 @@ private fun Inicio(a: Analisis, m: Modelo, ejecutar: (Accion) -> Unit) = Lista {
             Dato("Encendido desde hace", if (h >= 24) "${h / 24} d ${h % 24} h" else "$h h ${s.encendidoMs / 60_000 % 60} min")
         }
     }
+    item { TarjetaVersion(m) }
 }
 
 @Composable
@@ -313,9 +378,11 @@ private fun Resultados(p: PruebaRed, esWifi: Boolean) = Tarjeta {
     Titulo("Resultados")
     Dato("Velocidad de bajada", p.bajadaMbps?.let { "%.1f Mbps".format(it) } ?: "No se pudo medir")
     if (esWifi) p.router?.let { Dato("Respuesta del router", ms(it.medio)) }
-    Dato("Respuesta de internet", ms(p.internet.medio))
+    // Muchas redes móviles bloquean el ping: si la descarga funcionó, no hay datos perdidos.
+    val sinPing = p.internet.medio == null && p.bajadaMbps != null
+    Dato("Respuesta de internet", if (sinPing) "La red no permite medirla" else ms(p.internet.medio))
     p.internet.variacion?.let { Dato("Variación", ms(it)) }
-    p.internet.perdida?.let { Dato("Datos perdidos", "$it%", it >= 10) }
+    p.internet.perdida?.takeIf { !sinPing }?.let { Dato("Datos perdidos", "$it%", it >= 10) }
     HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
     (listOfNotNull(p.dnsActual) + p.dns).forEach { Dato("DNS: ${it.nombre}", ms(it.ms)) }
 }
@@ -363,12 +430,12 @@ private fun Apps(a: Analisis) {
         if (!a.accesoUso) item { PedirAcceso("Lo necesito para saber cuándo usaste cada app y cuánto ocupa de verdad.") }
         else item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!soloSinUso, { soloSinUso = false }, { Text("Todas (${a.apps.size})") })
-                FilterChip(soloSinUso, { soloSinUso = true }, { Text("Sin usar 30 días (${sinUso.size})") })
+                Filtro(!soloSinUso, "Todas (${a.apps.size})") { soloSinUso = false }
+                Filtro(soloSinUso, "Sin usar 30 días (${sinUso.size})") { soloSinUso = true }
             }
         }
         if (lista.isEmpty()) item {
-            Suave(if (soloSinUso) "Ninguna app lleva más de 30 días sin usarse." else "No hay apps instaladas por ti.")
+            Tarjeta { Suave(if (soloSinUso) "Ninguna app lleva más de 30 días sin usarse." else "No hay apps instaladas por ti.") }
         }
         items(lista, key = { it.paquete }) { x ->
             val uso = when {
@@ -396,8 +463,8 @@ private fun Fondo(a: Analisis) {
             item { PedirAcceso("Lo necesito para ver qué apps trabajan sin que las abras.") }
             return@Lista
         }
-        item { Suave("Apps que mantuvieron un servicio activo en las últimas 24 horas. Para detener una, abre su ficha y toca «Forzar detención». En «Batería» puedes limitar su trabajo en segundo plano.") }
-        if (a.actividad.servicios.isEmpty()) item { Suave("Ninguna app lo hizo.") }
+        item { Tarjeta { Suave("Apps que mantuvieron un servicio activo en las últimas 24 horas. Para detener una, abre su ficha y toca «Forzar detención». En «Batería» puedes limitar su trabajo en segundo plano.") } }
+        if (a.actividad.servicios.isEmpty()) item { Tarjeta { Suave("Ninguna app lo hizo.") } }
         items(a.actividad.servicios, key = { it.paquete }) { x ->
             val veces = if (x.arranques == 1) "arrancó 1 vez" else "arrancó ${x.arranques} veces"
             FilaApp(
@@ -435,8 +502,8 @@ private fun Errores(a: Analisis) {
             item { ActivarErrores() }
             return@Lista
         }
-        item { Suave("Fallos de los últimos 7 días. Prueba en este orden: actualizar la app, borrar su caché desde la ficha y, si sigue igual, reinstalarla.") }
-        if (a.fallos.isEmpty()) item { Suave("Ninguna app falló.") }
+        item { Tarjeta { Suave("Fallos de los últimos 7 días. Prueba en este orden: actualizar la app, borrar su caché desde la ficha y, si sigue igual, reinstalarla.") } }
+        if (a.fallos.isEmpty()) item { Tarjeta { Suave("Ninguna app falló.") } }
         items(a.fallos, key = { it.paquete }) { x ->
             val partes = listOfNotNull(
                 x.cierres.takeIf { it > 0 }?.let { if (it == 1) "1 cierre" else "$it cierres" },
