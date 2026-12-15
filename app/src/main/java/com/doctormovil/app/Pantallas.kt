@@ -198,7 +198,24 @@ private fun PedirAcceso(motivo: String) {
         Titulo("Falta un permiso")
         Suave("$motivo Activa «Patagonia Doctor» en Acceso a datos de uso. Esa información no sale del teléfono.")
         Button({ Abrir.accesoUso(c) }) { Text("Dar permiso") }
+        if (Build.VERSION.SDK_INT >= 33) AyudaRestringida()
     }
+}
+
+/** Android bloquea este permiso en las apps instaladas fuera de una tienda hasta que la persona lo autoriza. */
+@Composable
+private fun AyudaRestringida() {
+    val c = LocalContext.current
+    var abierta by rememberSaveable { mutableStateOf(false) }
+    TextButton({ abierta = !abierta }) { Text(if (abierta) "Ocultar ayuda" else "¿El interruptor está gris?") }
+    if (!abierta) return
+    Suave("Android bloquea este permiso en las apps instaladas fuera de Play Store. Para permitirlo:")
+    Suave("1. Toca el interruptor gris y cierra el aviso.")
+    Suave("2. Abre la ficha de Patagonia Doctor con el botón de abajo.")
+    Suave("3. Toca los tres puntos ⋮ de arriba y elige «Permitir configuración restringida».")
+    Suave("4. Vuelve aquí y toca «Dar permiso».")
+    Suave("Hazlo solo si descargaste la app desde su página oficial de GitHub. Es opcional: lo demás funciona sin este permiso.")
+    FilledTonalButton({ Abrir.ficha(c, c.packageName) }) { Text("Abrir ficha") }
 }
 
 @Composable

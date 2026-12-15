@@ -11,6 +11,19 @@ App para Android que revisa el teléfono, explica qué lo está frenando y abre 
 1. Descarga el APK desde la [última versión](https://github.com/Roma-69/Patagonia-Doctor/releases/latest) y ábrelo en el teléfono.
 2. Acepta instalar apps de origen desconocido.
 
+### Si el permiso de datos de uso sale gris
+
+Android bloquea ese permiso en las apps instaladas fuera de Play Store («Controlada por la configuración restringida»). Para permitirlo:
+
+1. Toca el interruptor gris y cierra el aviso.
+2. Abre **Ajustes → Aplicaciones → Patagonia Doctor**.
+3. Toca los tres puntos **⋮** y elige **Permitir configuración restringida**.
+4. Vuelve a **Datos de uso de la app** y activa el interruptor.
+
+Hazlo solo si descargaste el APK desde este repositorio. Es opcional: el WiFi, la limpieza y el estado del teléfono funcionan sin él. Los nombres pueden cambiar según la marca.
+
+### Firma oficial
+
 Las versiones oficiales están firmadas con este certificado SHA-256:
 
 ```
